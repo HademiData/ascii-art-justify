@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"os/exec"
+	"strconv"
 	"strings"
 
 	"golang.org/x/term"
@@ -34,21 +36,42 @@ func parseBanner(banner []string) map[rune][]string {
 	return charMap
 }
 
+func getTerminalWidthLinux() int {
+	cmd := exec.Command("stty", "size")
+	cmd.Stdin = os.Stdin
+	out, err := cmd.Output()
+	if err != nil {
+		return 80 //default terminal size
+	}
+	parts := strings.Fields(string(out))
+	if len(parts) < 2 {
+		return 80
+	}
+	width, _ := strconv.Atoi(parts[1])
+
+	return width
+
+}
+
 // ------------------- PRINT TO TERMINAL -------------------
 // ----------- PRINT TO TERMINAL -------------------
 func printBannerToArt(text string, charMap map[rune][]string, align string) {
-	lines := strings.Split(text, "\n")
-	termWidth, _, _ := term.GetSize(int(os.Stdout.Fd()))
+	AsciiLines := strings.Split(text, "\n")
 
-	for _, line := range lines {
+
+	// termWidth := getTerminalWidthLinux()
+	termWidth, _, _ := term.GetSize(int(os.Stdout.Fd()))
+	fmt.Print(termWidth)
+
+	for _, line := range AsciiLines {
 		if line == "" {
 			fmt.Println()
 			continue
 		}
 
-		asciiWidth := getAsciiWidth(line, charMap)
-		padLeft := 0
-		extraSpace := 0 // for justify
+		asciiWidth := getAsciiWidth(line, charMap) // The total width of the line 
+		padLeft := 0 // Variable to control the padding from left
+		extraSpace := 0 // for justify alignment option
 
 		// Calculate padding based on alignment
 		switch align {
@@ -166,10 +189,10 @@ func main() {
 
 }
 
-func getAsciiWidth(line string, charMap map[rune][]string) int {
+func getAsciiWidth(AsciiLine string, charMap map[rune][]string) int {
 	width := 0
 
-	for _, c := range line {
+	for _, c := range AsciiLine {
 		block := charMap[c]
 		width += len(block[0])
 	}
